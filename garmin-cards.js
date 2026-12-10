@@ -1,28 +1,28 @@
-// ═══════════════════════════════════════════════════════════════════════════════
-// Garmin Cards — combined bundle
-const VERSION = "0.0.7";
-// Kaarten: activity, sleep, hrv, training, body, activity-summary
-// ═══════════════════════════════════════════════════════════════════════════════
 
-// ── HTML escape helper ───────────────────────────────────────────────────────
+// Garmin Cards — combined bundle
+const VERSION = "0.0.9";
+// Kaarten: activity, sleep, hrv, training, body, activity-summary
+
+
+
 function esc(v) {
   if (v == null) return '';
   return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
-// ── Map tiles ─────────────────────────────────────────────────────────────────
+
 const MAP_TILES_RASTER_PATH = '/api/map_tiles/raster/{z}/{x}/{y}.png?token={token}';
 const MAP_TILES_TOKEN_REFRESH_MS = 20 * 60 * 1000;
 const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const OSM_DIRECT_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-// ── Shared state helpers ──────────────────────────────────────────────────────
+
 function stateNum(hass, id) { const s=hass?.states[id]; if(!s)return null; const v=parseFloat(s.state); return isNaN(v)?null:v; }
 function stateStr(hass, id) { return hass?.states[id]?.state??null; }
 function attrNum(hass, id, attr) { const v=hass?.states[id]?.attributes?.[attr]; return v!=null?parseFloat(v):null; }
 function attrVal(hass, id, attr) { return hass?.states[id]?.attributes?.[attr]??null; }
 
-// ── Shared formatters ─────────────────────────────────────────────────────────
+
 function fmtDistance(m) { return m==null?'—':m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'; }
 function fmtDuration(s) {
   if (s==null) return '—';
@@ -39,10 +39,10 @@ function fmtCal(k)     { return k!=null?Math.round(k)+' kcal':'—'; }
 function fmtNum(n, d=0){ return n!=null?n.toFixed(d):'—'; }
 function fmtTime(v) {
   if (!v||v==='unknown'||v==='unavailable') return '—';
-  try { const d=new Date(v); return isNaN(d)?'—':d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}); } catch(_){return'—';}
+  try { const d=new Date(v); return isNaN(d)?'—':d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); } catch(_){return'—';}
 }
 
-// ── Shared color helpers ──────────────────────────────────────────────────────
+
 function isCycling(t) { if(!t)return false; const l=t.toLowerCase(); return l.includes('cycling')||l.includes('bike')||l.includes('biking')||l.includes('ride'); }
 function scoreColor(v, max=100) { if(v==null)return'var(--secondary-text-color)'; const p=v/max; if(p>=0.7)return'#6bcb77'; if(p>=0.4)return'#ffd166'; return'#f4845f'; }
 function sleepScoreColor(s) { if(s==null)return'var(--secondary-text-color)'; if(s>=80)return'#6bcb77'; if(s>=60)return'#ffd166'; return'#e63946'; }
@@ -50,7 +50,7 @@ function statusColor(s) { if(!s)return'var(--secondary-text-color)'; const l=s.t
 function batteryColor(p) { if(p==null)return'var(--secondary-text-color)'; if(p>=75)return'#6bcb77'; if(p>=40)return'#ffd166'; return'#f4845f'; }
 function batteryIcon(p) { if(p==null)return'mdi:battery-unknown'; if(p>=90)return'mdi:battery'; if(p>=75)return'mdi:battery-80'; if(p>=55)return'mdi:battery-60'; if(p>=35)return'mdi:battery-40'; if(p>=15)return'mdi:battery-20'; return'mdi:battery-alert'; }
 
-// ── Shared UI helpers ─────────────────────────────────────────────────────────
+
 function zonesHtml(times, colors, labels) {
   const total=times.reduce((a,b)=>a+b,0);
   if (!total) return '';
@@ -65,7 +65,7 @@ function progressBar(hass, value, goal, color) {
   return `<div class="progress-wrap"><div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div><span class="progress-label">${Math.round(pct)}${t(hass,'of_goal')}</span></div>`;
 }
 
-// ── Shared history loader ─────────────────────────────────────────────────────
+
 async function loadHistory(hass, entityId, days) {
   const end=new Date(), start=new Date(end-days*86400*1000);
   try {
@@ -83,7 +83,7 @@ async function loadHistory(hass, entityId, days) {
   return [];
 }
 
-// ── Shared SVG line chart ─────────────────────────────────────────────────────
+
 function buildLineChart(points, color, opts={}, noHistoryMsg) {
   if (!points.length) return noHistoryMsg || '<div class="no-history">No history available</div>';
   const {minY:forceMin, maxY:forceMax, refLines=[], H=120} = opts;
@@ -109,7 +109,7 @@ function buildLineChart(points, color, opts={}, noHistoryMsg) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${zones.join('')}${yLabels.join('')}${refs.join('')}<defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient><clipPath id="c-${uid}"><rect x="${PAD.left}" y="${PAD.top}" width="${cW}" height="${cH}"/></clipPath></defs><g clip-path="url(#c-${uid})"><path d="${areaPath}" fill="url(#g-${uid})"/><path d="${linePts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lastX}" cy="${lastY}" r="4" fill="${color}"/></g>${xLabels.join('')}</svg>`;
 }
 
-// ── Translations ──────────────────────────────────────────────────────────────
+
 const TRANSLATIONS = {
   nl: {
     no_data: 'Geen data beschikbaar', no_route: 'Geen routedata beschikbaar',
@@ -159,6 +159,29 @@ const TRANSLATIONS = {
     sensors_title: 'Sensoren', sensors_only_low: 'Enkel lage/kritieke batterij',
     sensors_last_conn: 'Laatste verbinding', sensors_none: 'Geen sensoren gevonden',
     sensors_entity_label: 'Sensor entiteit',
+    title_activity: 'Laatste activiteit', title_sleep: 'Slaap', title_hrv: 'HRV',
+    title_training: 'Training', title_body: 'Lichaam', title_summary: 'Dagelijkse activiteit', title_sensors: 'Sensoren',
+    zone_recovery: 'Herstel', zone_aerobic: 'Aëroob', zone_tempo: 'Tempo', zone_threshold: 'Drempel',
+    zone_active_recovery: 'Actief herstel', zone_endurance: 'Uithoudingsvermogen',
+    act_road_biking: 'Wielrennen', act_cycling: 'Fietsen', act_gravel_cycling: 'Gravel fietsen',
+    act_mountain_biking: 'Mountainbiken', act_indoor_cycling: 'Indoor fietsen', act_virtual_ride: 'Virtueel fietsen',
+    act_e_bike: 'E-bike', act_e_bike_mountain: 'E-bike mountainbike', act_recumbent_cycling: 'Ligfiets',
+    act_running: 'Hardlopen', act_trail_running: 'Trailrunning', act_treadmill: 'Loopband',
+    act_track_running: 'Baanloop', act_ultra_run: 'Ultraloop', act_obstacle_run: 'Hindernisloop',
+    act_walking: 'Wandelen', act_hiking: 'Wandelen', act_speed_walking: 'Snelwandelen',
+    act_swimming: 'Zwemmen', act_lap_swimming: 'Baanzwemmen', act_open_water_swimming: 'Openwaterzwemmen',
+    act_triathlon: 'Triathlon', act_strength_training: 'Krachttraining', act_cardio_training: 'Cardiotraining',
+    act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Fitnessapparaat', act_elliptical: 'Crosstrainer',
+    act_stair_climbing: 'Trapklimmen', act_rowing: 'Roeien', act_indoor_rowing: 'Indoor roeien',
+    act_skiing: 'Skiën', act_backcountry_skiing: 'Backcountry skiën', act_snowboarding: 'Snowboarden',
+    act_tennis: 'Tennis', act_golf: 'Golf', act_surfing: 'Surfen', act_kayaking: 'Kajakken',
+    act_sup: 'Stand-up paddleboarden', act_other: 'Overig',
+    hrv_balanced: 'Gebalanceerd', hrv_low: 'Laag', hrv_unbalanced: 'Ongebalanceerd', hrv_poor: 'Slecht', hrv_unknown: 'Onbekend',
+    ts_peaking: 'Piekfase', ts_productive: 'Productief', ts_maintaining: 'Onderhoud', ts_recovery: 'Herstel',
+    ts_unproductive: 'Onproductief', ts_strained: 'Overbelast', ts_detraining: 'Detraining',
+    ts_no_status: 'Geen status', ts_unknown: 'Onbekend', ts_base: 'Basisopbouw',
+    rl_excellent: 'Uitstekend', rl_good: 'Goed', rl_moderate: 'Matig', rl_low: 'Laag',
+    rl_poor: 'Slecht', rl_recovery: 'Herstel', rl_high: 'Hoog',
   },
   fr: {
     no_data: 'Aucune donnée disponible', no_route: 'Aucune donnée de route',
@@ -208,6 +231,29 @@ const TRANSLATIONS = {
     sensors_title: 'Capteurs', sensors_only_low: 'Seulement batterie faible/critique',
     sensors_last_conn: 'Dernière connexion', sensors_none: 'Aucun capteur trouvé',
     sensors_entity_label: 'Entité capteur',
+    title_activity: 'Dernière activité', title_sleep: 'Sommeil', title_hrv: 'VFC',
+    title_training: 'Entraînement', title_body: 'Corps', title_summary: 'Activité quotidienne', title_sensors: 'Capteurs',
+    zone_recovery: 'Récupération', zone_aerobic: 'Aérobie', zone_tempo: 'Tempo', zone_threshold: 'Seuil',
+    zone_active_recovery: 'Récupération active', zone_endurance: 'Endurance',
+    act_road_biking: 'Cyclisme', act_cycling: 'Vélo', act_gravel_cycling: 'Gravel',
+    act_mountain_biking: 'VTT', act_indoor_cycling: 'Vélo indoor', act_virtual_ride: 'Vélo virtuel',
+    act_e_bike: 'E-bike', act_e_bike_mountain: 'E-bike VTT', act_recumbent_cycling: 'Vélo couché',
+    act_running: 'Course à pied', act_trail_running: 'Trail', act_treadmill: 'Tapis roulant',
+    act_track_running: 'Athlétisme', act_ultra_run: 'Ultra', act_obstacle_run: 'Course à obstacles',
+    act_walking: 'Marche', act_hiking: 'Randonnée', act_speed_walking: 'Marche rapide',
+    act_swimming: 'Natation', act_lap_swimming: 'Natation en bassin', act_open_water_swimming: 'Natation en eau libre',
+    act_triathlon: 'Triathlon', act_strength_training: 'Musculation', act_cardio_training: 'Cardio',
+    act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Appareil fitness', act_elliptical: 'Elliptique',
+    act_stair_climbing: 'Escaliers', act_rowing: 'Aviron', act_indoor_rowing: 'Aviron indoor',
+    act_skiing: 'Ski', act_backcountry_skiing: 'Ski de randonnée', act_snowboarding: 'Snowboard',
+    act_tennis: 'Tennis', act_golf: 'Golf', act_surfing: 'Surf', act_kayaking: 'Kayak',
+    act_sup: 'Stand-up paddle', act_other: 'Autre',
+    hrv_balanced: 'Équilibré', hrv_low: 'Faible', hrv_unbalanced: 'Déséquilibré', hrv_poor: 'Mauvais', hrv_unknown: 'Inconnu',
+    ts_peaking: 'Pic de forme', ts_productive: 'Productif', ts_maintaining: 'Maintien', ts_recovery: 'Récupération',
+    ts_unproductive: 'Improductif', ts_strained: 'Surmenage', ts_detraining: 'Désentraînement',
+    ts_no_status: 'Aucun statut', ts_unknown: 'Inconnu', ts_base: 'Construction de base',
+    rl_excellent: 'Excellent', rl_good: 'Bon', rl_moderate: 'Modéré', rl_low: 'Faible',
+    rl_poor: 'Mauvais', rl_recovery: 'Récupération', rl_high: 'Élevé',
   },
   de: {
     no_data: 'Keine Daten verfügbar', no_route: 'Keine Routendaten',
@@ -257,6 +303,173 @@ const TRANSLATIONS = {
     sensors_title: 'Sensoren', sensors_only_low: 'Nur niedrige/kritische Batterie',
     sensors_last_conn: 'Letzte Verbindung', sensors_none: 'Keine Sensoren gefunden',
     sensors_entity_label: 'Sensor-Entität',
+    title_activity: 'Letzte Aktivität', title_sleep: 'Schlaf', title_hrv: 'HRV',
+    title_training: 'Training', title_body: 'Körper', title_summary: 'Tägliche Aktivität', title_sensors: 'Sensoren',
+    zone_recovery: 'Erholung', zone_aerobic: 'Aerob', zone_tempo: 'Tempo', zone_threshold: 'Schwelle',
+    zone_active_recovery: 'Aktive Erholung', zone_endurance: 'Ausdauer',
+    act_road_biking: 'Radsport', act_cycling: 'Radfahren', act_gravel_cycling: 'Gravel',
+    act_mountain_biking: 'Mountainbike', act_indoor_cycling: 'Indoor-Radfahren', act_virtual_ride: 'Virtuelles Radfahren',
+    act_e_bike: 'E-Bike', act_e_bike_mountain: 'E-Bike Mountainbike', act_recumbent_cycling: 'Liegerad',
+    act_running: 'Laufen', act_trail_running: 'Trailrunning', act_treadmill: 'Laufband',
+    act_track_running: 'Bahnlauf', act_ultra_run: 'Ultralauf', act_obstacle_run: 'Hindernislauf',
+    act_walking: 'Gehen', act_hiking: 'Wandern', act_speed_walking: 'Schnellgehen',
+    act_swimming: 'Schwimmen', act_lap_swimming: 'Bahnschwimmen', act_open_water_swimming: 'Freiwasserschwimmen',
+    act_triathlon: 'Triathlon', act_strength_training: 'Krafttraining', act_cardio_training: 'Cardiotraining',
+    act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Fitnessgerät', act_elliptical: 'Crosstrainer',
+    act_stair_climbing: 'Treppensteigen', act_rowing: 'Rudern', act_indoor_rowing: 'Indoor-Rudern',
+    act_skiing: 'Skifahren', act_backcountry_skiing: 'Skitouren', act_snowboarding: 'Snowboarden',
+    act_tennis: 'Tennis', act_golf: 'Golf', act_surfing: 'Surfen', act_kayaking: 'Kajak',
+    act_sup: 'Stand-up-Paddeln', act_other: 'Sonstiges',
+    hrv_balanced: 'Ausgeglichen', hrv_low: 'Niedrig', hrv_unbalanced: 'Unausgeglichen', hrv_poor: 'Schlecht', hrv_unknown: 'Unbekannt',
+    ts_peaking: 'Hochform', ts_productive: 'Produktiv', ts_maintaining: 'Erhaltung', ts_recovery: 'Erholung',
+    ts_unproductive: 'Unproduktiv', ts_strained: 'Überlastet', ts_detraining: 'Detraining',
+    ts_no_status: 'Kein Status', ts_unknown: 'Unbekannt', ts_base: 'Grundlagenaufbau',
+    rl_excellent: 'Ausgezeichnet', rl_good: 'Gut', rl_moderate: 'Mäßig', rl_low: 'Niedrig',
+    rl_poor: 'Schlecht', rl_recovery: 'Erholung', rl_high: 'Hoch',
+  },
+  es: {
+    no_data: 'No hay datos disponibles', no_route: 'No hay datos de ruta',
+    no_history: 'No hay historial disponible', start: 'Inicio', end: 'Fin',
+    of_goal: '% del objetivo',
+    activity: 'Actividad', distance: 'Distancia', duration: 'Duración',
+    speed: 'Velocidad', pace: 'Ritmo', calories: 'Calorías',
+    avg_hr: 'FC media', max_hr: 'FC máx', elevation_gain: 'Desnivel +',
+    elevation_loss: 'Desnivel -', avg_power: 'Potencia media', max_power: 'Potencia máx',
+    norm_power: 'Potencia norm.', hr_zones: 'Zonas FC', power_zones: 'Zonas de potencia',
+    sleep_score: 'Puntuación sueño', bedtime: 'Hora de dormir', wake_time: 'Hora de despertar',
+    total: 'Total', sleep_stages: 'Fases del sueño', deep_sleep: 'Sueño profundo',
+    light_sleep: 'Sueño ligero', rem_sleep: 'Sueño REM', awake: 'Despierto',
+    vitals: 'Mediciones', hrv: 'VFC', resting_hr: 'FC reposo',
+    spo2: 'SpO2', respiration: 'Respiración', body_battery: 'Batería corporal',
+    hrv_status: 'Estado VFC', baseline: 'Referencia', last_night: 'Anoche',
+    weekly_avg: 'Media semanal', five_min_peak: 'Pico 5 min',
+    history: 'Historial', days: 'días',
+    readiness: 'Preparación', morning: 'Mañana', recovery_time: 'Tiempo de recuperación',
+    training_readiness: 'Preparación entrenamiento', vo2max: 'VO2máx',
+    running: 'Carrera', cycling: 'Ciclismo', lactate_threshold: 'Umbral de lactato',
+    training_status: 'Estado entrenamiento', endurance: 'Resistencia',
+    hill_score: 'Puntuación cuestas', scores: 'Puntuaciones',
+    body_battery_highest: 'Máximo', body_battery_lowest: 'Mínimo',
+    charged: 'Cargado', drained: 'Consumido',
+    composition: 'Composición corporal', weight: 'Peso', bmi: 'IMC',
+    body_fat: '% grasa', body_water: '% agua',
+    muscle_mass: 'Masa muscular', bone_mass: 'Masa ósea',
+    fitness_age: 'Edad fitness', achievable: 'Alcanzable',
+    calendar_age: 'Edad real', metabolic_age: 'Edad metabólica',
+    steps: 'Pasos', yesterday: 'ayer', intensity_minutes: 'Minutos de intensidad',
+    moderate: 'Moderado', vigorous: 'Intenso', active_calories: 'Activo',
+    bmr: 'TMB', total_calories: 'Total', active_time: 'Activo', sedentary_time: 'Sedentario',
+    entity_label: 'Sensor Garmin (determina la cuenta)',
+    title_label: 'Título', map_height_label: 'Altura del mapa',
+    color_label: 'Color', history_days_label: 'Historial (días)',
+    sections: 'Secciones', show_map: 'Mapa', show_stats: 'Estadísticas',
+    show_power: 'Potencia', show_hr_zones: 'Zonas FC',
+    show_pwr_zones: 'Zonas de potencia', show_score: 'Puntuación y tiempos',
+    show_stages: 'Fases del sueño', show_vitals: 'Mediciones (VFC, SpO2, ...)',
+    show_status: 'Estado y referencia', show_history: 'Gráfico historial',
+    show_readiness: 'Preparación entrenamiento', show_vo2max: 'VO2máx',
+    show_scores: 'Puntuaciones (resistencia, cuestas)',
+    show_body_battery: 'Batería corporal', show_composition: 'Composición corporal',
+    show_fitness_age: 'Edad fitness', show_steps: 'Pasos',
+    show_intensity: 'Minutos de intensidad', show_calories: 'Calorías y actividad',
+    sensors_title: 'Sensores', sensors_only_low: 'Solo batería baja/crítica',
+    sensors_last_conn: 'Última conexión', sensors_none: 'No se encontraron sensores',
+    sensors_entity_label: 'Entidad sensor',
+    title_activity: 'Última actividad', title_sleep: 'Sueño', title_hrv: 'VFC',
+    title_training: 'Entrenamiento', title_body: 'Cuerpo', title_summary: 'Actividad diaria', title_sensors: 'Sensores',
+    zone_recovery: 'Recuperación', zone_aerobic: 'Aeróbico', zone_tempo: 'Tempo', zone_threshold: 'Umbral',
+    zone_active_recovery: 'Recuperación activa', zone_endurance: 'Resistencia',
+    act_road_biking: 'Ciclismo en carretera', act_cycling: 'Ciclismo', act_gravel_cycling: 'Gravel',
+    act_mountain_biking: 'Mountain bike', act_indoor_cycling: 'Ciclismo indoor', act_virtual_ride: 'Ciclismo virtual',
+    act_e_bike: 'Bici eléctrica', act_e_bike_mountain: 'E-bike montaña', act_recumbent_cycling: 'Bici reclinada',
+    act_running: 'Carrera', act_trail_running: 'Trail running', act_treadmill: 'Cinta de correr',
+    act_track_running: 'Atletismo', act_ultra_run: 'Ultra', act_obstacle_run: 'Carrera de obstáculos',
+    act_walking: 'Caminar', act_hiking: 'Senderismo', act_speed_walking: 'Marcha atlética',
+    act_swimming: 'Natación', act_lap_swimming: 'Natación en piscina', act_open_water_swimming: 'Natación en aguas abiertas',
+    act_triathlon: 'Triatlón', act_strength_training: 'Musculación', act_cardio_training: 'Cardio',
+    act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Máquina fitness', act_elliptical: 'Elíptica',
+    act_stair_climbing: 'Escaleras', act_rowing: 'Remo', act_indoor_rowing: 'Remo indoor',
+    act_skiing: 'Esquí', act_backcountry_skiing: 'Esquí de montaña', act_snowboarding: 'Snowboard',
+    act_tennis: 'Tenis', act_golf: 'Golf', act_surfing: 'Surf', act_kayaking: 'Kayak',
+    act_sup: 'Paddle surf', act_other: 'Otro',
+    hrv_balanced: 'Equilibrado', hrv_low: 'Bajo', hrv_unbalanced: 'Desequilibrado', hrv_poor: 'Malo', hrv_unknown: 'Desconocido',
+    ts_peaking: 'Pico de forma', ts_productive: 'Productivo', ts_maintaining: 'Mantenimiento', ts_recovery: 'Recuperación',
+    ts_unproductive: 'Improductivo', ts_strained: 'Sobrecargado', ts_detraining: 'Desentrenamiento',
+    ts_no_status: 'Sin estado', ts_unknown: 'Desconocido', ts_base: 'Construcción de base',
+    rl_excellent: 'Excelente', rl_good: 'Bueno', rl_moderate: 'Moderado', rl_low: 'Bajo',
+    rl_poor: 'Malo', rl_recovery: 'Recuperación', rl_high: 'Alto',
+  },
+  pt: {
+    no_data: 'Sem dados disponíveis', no_route: 'Sem dados de rota',
+    no_history: 'Sem histórico disponível', start: 'Início', end: 'Fim',
+    of_goal: '% do objetivo',
+    activity: 'Atividade', distance: 'Distância', duration: 'Duração',
+    speed: 'Velocidade', pace: 'Ritmo', calories: 'Calorias',
+    avg_hr: 'FC média', max_hr: 'FC máx', elevation_gain: 'Subida',
+    elevation_loss: 'Descida', avg_power: 'Potência média', max_power: 'Potência máx',
+    norm_power: 'Potência norm.', hr_zones: 'Zonas FC', power_zones: 'Zonas de potência',
+    sleep_score: 'Pontuação sono', bedtime: 'Hora de dormir', wake_time: 'Hora de acordar',
+    total: 'Total', sleep_stages: 'Fases do sono', deep_sleep: 'Sono profundo',
+    light_sleep: 'Sono leve', rem_sleep: 'Sono REM', awake: 'Acordado',
+    vitals: 'Medições', hrv: 'VFC', resting_hr: 'FC repouso',
+    spo2: 'SpO2', respiration: 'Respiração', body_battery: 'Bateria corporal',
+    hrv_status: 'Estado VFC', baseline: 'Referência', last_night: 'Ontem à noite',
+    weekly_avg: 'Média semanal', five_min_peak: 'Pico 5 min',
+    history: 'Histórico', days: 'dias',
+    readiness: 'Prontidão', morning: 'Manhã', recovery_time: 'Tempo de recuperação',
+    training_readiness: 'Prontidão treino', vo2max: 'VO2máx',
+    running: 'Corrida', cycling: 'Ciclismo', lactate_threshold: 'Limiar de lactato',
+    training_status: 'Estado treino', endurance: 'Resistência',
+    hill_score: 'Pontuação subidas', scores: 'Pontuações',
+    body_battery_highest: 'Máximo', body_battery_lowest: 'Mínimo',
+    charged: 'Carregado', drained: 'Consumido',
+    composition: 'Composição corporal', weight: 'Peso', bmi: 'IMC',
+    body_fat: '% gordura', body_water: '% água',
+    muscle_mass: 'Massa muscular', bone_mass: 'Massa óssea',
+    fitness_age: 'Idade fitness', achievable: 'Alcançável',
+    calendar_age: 'Idade real', metabolic_age: 'Idade metabólica',
+    steps: 'Passos', yesterday: 'ontem', intensity_minutes: 'Minutos de intensidade',
+    moderate: 'Moderado', vigorous: 'Intenso', active_calories: 'Ativo',
+    bmr: 'TMB', total_calories: 'Total', active_time: 'Ativo', sedentary_time: 'Sedentário',
+    entity_label: 'Sensor Garmin (determina a conta)',
+    title_label: 'Título', map_height_label: 'Altura do mapa',
+    color_label: 'Cor', history_days_label: 'Histórico (dias)',
+    sections: 'Secções', show_map: 'Mapa', show_stats: 'Estatísticas',
+    show_power: 'Potência', show_hr_zones: 'Zonas FC',
+    show_pwr_zones: 'Zonas de potência', show_score: 'Pontuação e tempos',
+    show_stages: 'Fases do sono', show_vitals: 'Medições (VFC, SpO2, ...)',
+    show_status: 'Estado e referência', show_history: 'Gráfico histórico',
+    show_readiness: 'Prontidão treino', show_vo2max: 'VO2máx',
+    show_scores: 'Pontuações (resistência, subidas)',
+    show_body_battery: 'Bateria corporal', show_composition: 'Composição corporal',
+    show_fitness_age: 'Idade fitness', show_steps: 'Passos',
+    show_intensity: 'Minutos de intensidade', show_calories: 'Calorias e atividade',
+    sensors_title: 'Sensores', sensors_only_low: 'Apenas bateria baixa/crítica',
+    sensors_last_conn: 'Última ligação', sensors_none: 'Nenhum sensor encontrado',
+    sensors_entity_label: 'Entidade sensor',
+    title_activity: 'Última atividade', title_sleep: 'Sono', title_hrv: 'VFC',
+    title_training: 'Treino', title_body: 'Corpo', title_summary: 'Atividade diária', title_sensors: 'Sensores',
+    zone_recovery: 'Recuperação', zone_aerobic: 'Aeróbico', zone_tempo: 'Tempo', zone_threshold: 'Limiar',
+    zone_active_recovery: 'Recuperação ativa', zone_endurance: 'Resistência',
+    act_road_biking: 'Ciclismo de estrada', act_cycling: 'Ciclismo', act_gravel_cycling: 'Gravel',
+    act_mountain_biking: 'Mountain bike', act_indoor_cycling: 'Ciclismo indoor', act_virtual_ride: 'Ciclismo virtual',
+    act_e_bike: 'Bicicleta elétrica', act_e_bike_mountain: 'E-bike montanha', act_recumbent_cycling: 'Bicicleta reclinada',
+    act_running: 'Corrida', act_trail_running: 'Trail running', act_treadmill: 'Passadeira',
+    act_track_running: 'Atletismo', act_ultra_run: 'Ultra', act_obstacle_run: 'Corrida de obstáculos',
+    act_walking: 'Caminhada', act_hiking: 'Caminhada', act_speed_walking: 'Marcha atlética',
+    act_swimming: 'Natação', act_lap_swimming: 'Natação em piscina', act_open_water_swimming: 'Natação em águas abertas',
+    act_triathlon: 'Triatlo', act_strength_training: 'Musculação', act_cardio_training: 'Cardio',
+    act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Máquina fitness', act_elliptical: 'Elíptica',
+    act_stair_climbing: 'Escadas', act_rowing: 'Remo', act_indoor_rowing: 'Remo indoor',
+    act_skiing: 'Esqui', act_backcountry_skiing: 'Esqui de montanha', act_snowboarding: 'Snowboard',
+    act_tennis: 'Ténis', act_golf: 'Golfe', act_surfing: 'Surf', act_kayaking: 'Caiaque',
+    act_sup: 'Stand-up paddle', act_other: 'Outro',
+    hrv_balanced: 'Equilibrado', hrv_low: 'Baixo', hrv_unbalanced: 'Desequilibrado', hrv_poor: 'Mau', hrv_unknown: 'Desconhecido',
+    ts_peaking: 'Pico de forma', ts_productive: 'Produtivo', ts_maintaining: 'Manutenção', ts_recovery: 'Recuperação',
+    ts_unproductive: 'Improdutivo', ts_strained: 'Sobrecarregado', ts_detraining: 'Destreino',
+    ts_no_status: 'Sem estado', ts_unknown: 'Desconhecido', ts_base: 'Construção de base',
+    rl_excellent: 'Excelente', rl_good: 'Bom', rl_moderate: 'Moderado', rl_low: 'Baixo',
+    rl_poor: 'Mau', rl_recovery: 'Recuperação', rl_high: 'Alto',
   },
 };
 
@@ -308,6 +521,29 @@ const EN_TRANSLATIONS = {
   sensors_title: 'Sensors', sensors_only_low: 'Only low/critical battery',
   sensors_last_conn: 'Last connection', sensors_none: 'No sensors found',
   sensors_entity_label: 'Sensor entity',
+  title_activity: 'Last activity', title_sleep: 'Sleep', title_hrv: 'HRV',
+  title_training: 'Training', title_body: 'Body', title_summary: 'Daily activity', title_sensors: 'Sensors',
+  zone_recovery: 'Recovery', zone_aerobic: 'Aerobic', zone_tempo: 'Tempo', zone_threshold: 'Threshold',
+  zone_active_recovery: 'Active recovery', zone_endurance: 'Endurance',
+  act_road_biking: 'Road cycling', act_cycling: 'Cycling', act_gravel_cycling: 'Gravel cycling',
+  act_mountain_biking: 'Mountain biking', act_indoor_cycling: 'Indoor cycling', act_virtual_ride: 'Virtual ride',
+  act_e_bike: 'E-bike', act_e_bike_mountain: 'E-bike mountain', act_recumbent_cycling: 'Recumbent cycling',
+  act_running: 'Running', act_trail_running: 'Trail running', act_treadmill: 'Treadmill running',
+  act_track_running: 'Track running', act_ultra_run: 'Ultra run', act_obstacle_run: 'Obstacle run',
+  act_walking: 'Walking', act_hiking: 'Hiking', act_speed_walking: 'Speed walking',
+  act_swimming: 'Swimming', act_lap_swimming: 'Lap swimming', act_open_water_swimming: 'Open water swimming',
+  act_triathlon: 'Triathlon', act_strength_training: 'Strength training', act_cardio_training: 'Cardio training',
+  act_yoga: 'Yoga', act_pilates: 'Pilates', act_fitness_equipment: 'Fitness equipment', act_elliptical: 'Elliptical',
+  act_stair_climbing: 'Stair climbing', act_rowing: 'Rowing', act_indoor_rowing: 'Indoor rowing',
+  act_skiing: 'Skiing', act_backcountry_skiing: 'Backcountry skiing', act_snowboarding: 'Snowboarding',
+  act_tennis: 'Tennis', act_golf: 'Golf', act_surfing: 'Surfing', act_kayaking: 'Kayaking',
+  act_sup: 'Stand-up paddleboarding', act_other: 'Other',
+  hrv_balanced: 'Balanced', hrv_low: 'Low', hrv_unbalanced: 'Unbalanced', hrv_poor: 'Poor', hrv_unknown: 'Unknown',
+  ts_peaking: 'Peaking', ts_productive: 'Productive', ts_maintaining: 'Maintaining', ts_recovery: 'Recovery',
+  ts_unproductive: 'Unproductive', ts_strained: 'Strained', ts_detraining: 'Detraining',
+  ts_no_status: 'No status', ts_unknown: 'Unknown', ts_base: 'Base',
+  rl_excellent: 'Excellent', rl_good: 'Good', rl_moderate: 'Moderate', rl_low: 'Low',
+  rl_poor: 'Poor', rl_recovery: 'Recovery', rl_high: 'High',
 };
 
 function t(hass, key) {
@@ -315,7 +551,7 @@ function t(hass, key) {
   return (TRANSLATIONS[lang]?.[key]) ?? EN_TRANSLATIONS[key] ?? key;
 }
 
-// ── Shared editor helpers ─────────────────────────────────────────────────────
+
 function editorStyles() {
   return `<style>
     .editor{display:flex;flex-direction:column;gap:16px;padding:16px}
@@ -339,8 +575,8 @@ function bindToggle(root, id, config, fireChange) {
 
 const HR_ZONE_COLORS    = ['#6ec6f5', '#6bcb77', '#ffd166', '#f4845f', '#e63946'];
 const POWER_ZONE_COLORS = ['#b0b0b0', '#6bcb77', '#6ec6f5', '#ffd166', '#f4845f'];
-const HR_ZONE_LABELS    = ['Z1 Herstel', 'Z2 Aëroob', 'Z3 Tempo', 'Z4 Drempel', 'Z5 VO2max'];
-const POWER_ZONE_LABELS = ['Z1 Actief herstel', 'Z2 Uithoudingsvermogen', 'Z3 Tempo', 'Z4 Drempel', 'Z5 VO2max'];
+function hrZoneLabels(hass)    { return [`Z1 ${t(hass,'zone_recovery')}`,`Z2 ${t(hass,'zone_aerobic')}`,`Z3 ${t(hass,'zone_tempo')}`,`Z4 ${t(hass,'zone_threshold')}`,`Z5 VO2max`]; }
+function pwrZoneLabels(hass)   { return [`Z1 ${t(hass,'zone_active_recovery')}`,`Z2 ${t(hass,'zone_endurance')}`,`Z3 ${t(hass,'zone_tempo')}`,`Z4 ${t(hass,'zone_threshold')}`,`Z5 VO2max`]; }
 
 const ACTIVITY_TYPE_ICON = {
   road_biking:'mdi:bike', cycling:'mdi:bike', gravel_cycling:'mdi:bike',
@@ -360,24 +596,26 @@ function activityIcon(typeKey) {
   return ACTIVITY_TYPE_ICON[typeKey] || 'mdi:run';
 }
 
-const ACTIVITY_TYPE_NL = {
-  road_biking:'Wielrennen', cycling:'Fietsen', gravel_cycling:'Gravel fietsen',
-  mountain_biking:'Mountainbiken', indoor_cycling:'Indoor fietsen', virtual_ride:'Virtueel fietsen',
-  e_bike_fitness:'E-bike', e_bike_mountain:'E-bike mountainbike', recumbent_cycling:'Ligfiets',
-  running:'Hardlopen', trail_running:'Trailrunning', treadmill_running:'Loopband',
-  track_running:'Baanloop', ultra_run:'Ultraloop', obstacle_run:'Hindernisloop',
-  walking:'Wandelen', hiking:'Wandelen', casual_walking:'Wandelen', speed_walking:'Snelwandelen',
-  swimming:'Zwemmen', lap_swimming:'Baanzwemmen', open_water_swimming:'Openwaterzwemmen',
-  triathlon:'Triathlon', strength_training:'Krachttraining', cardio_training:'Cardiotraining',
-  yoga:'Yoga', pilates:'Pilates', fitness_equipment:'Fitnessapparaat', elliptical:'Crosstrainer',
-  stair_climbing:'Trapklimmen', rowing:'Roeien', indoor_rowing:'Indoor roeien',
-  skiing:'Skiën', backcountry_skiing:'Backcountry skiën', snowboarding:'Snowboarden',
-  tennis:'Tennis', golf:'Golf', surfing:'Surfen', kayaking:'Kajakken',
-  stand_up_paddleboarding:'Stand-up paddleboarden', other:'Overig',
+const ACTIVITY_TYPE_KEYS = {
+  road_biking:'act_road_biking', cycling:'act_cycling', gravel_cycling:'act_gravel_cycling',
+  mountain_biking:'act_mountain_biking', indoor_cycling:'act_indoor_cycling', virtual_ride:'act_virtual_ride',
+  e_bike_fitness:'act_e_bike', e_bike_mountain:'act_e_bike_mountain', recumbent_cycling:'act_recumbent_cycling',
+  running:'act_running', trail_running:'act_trail_running', treadmill_running:'act_treadmill',
+  track_running:'act_track_running', ultra_run:'act_ultra_run', obstacle_run:'act_obstacle_run',
+  walking:'act_walking', hiking:'act_hiking', casual_walking:'act_walking', speed_walking:'act_speed_walking',
+  swimming:'act_swimming', lap_swimming:'act_lap_swimming', open_water_swimming:'act_open_water_swimming',
+  triathlon:'act_triathlon', strength_training:'act_strength_training', cardio_training:'act_cardio_training',
+  yoga:'act_yoga', pilates:'act_pilates', fitness_equipment:'act_fitness_equipment', elliptical:'act_elliptical',
+  stair_climbing:'act_stair_climbing', rowing:'act_rowing', indoor_rowing:'act_indoor_rowing',
+  skiing:'act_skiing', backcountry_skiing:'act_backcountry_skiing', snowboarding:'act_snowboarding',
+  tennis:'act_tennis', golf:'act_golf', surfing:'act_surfing', kayaking:'act_kayaking',
+  stand_up_paddleboarding:'act_sup', other:'act_other',
 };
 
-function translateActivityType(k) {
-  return ACTIVITY_TYPE_NL[k] ?? k?.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) ?? '';
+function translateActivityType(k, hass) {
+  const key = ACTIVITY_TYPE_KEYS[k];
+  if (key) return t(hass, key);
+  return k?.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) ?? '';
 }
 
 function routeEntityId(id) {
@@ -390,7 +628,7 @@ function routeEntityId(id) {
 
 
 
-// ── Editor ────────────────────────────────────────────────────────────────────
+
 
 class GarminActivityCardEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:'open'}); this._config={}; this._hass=null; }
@@ -406,15 +644,15 @@ class GarminActivityCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','Laatste activiteit'))}" /></div>
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_activity'))}" value="${esc(v('title',''))}" /></div>
         <div class="field"><label>${t(this._hass,'map_height_label')}</label><input id="map_height" type="text" value="${esc(v('map_height','300px'))}" /></div>
         <div class="field"><label>${t(this._hass,'color_label')}</label><input id="color" type="text" value="${esc(v('color','#2d5bff'))}" /></div>
-        <div class="section-header">Secties</div>
-        ${renderToggle('show_map',      'Kaart',           v('show_map',true))}
-        ${renderToggle('show_stats',    'Statistieken',    v('show_stats',true))}
-        ${renderToggle('show_power',    'Vermogen',        v('show_power',true))}
-        ${renderToggle('show_hr_zones', 'Hartslagzones',   v('show_hr_zones',true))}
-        ${renderToggle('show_pwr_zones','Vermogenszones',  v('show_pwr_zones',true))}
+        <div class="section-header">${t(this._hass,'sections')}</div>
+        ${renderToggle('show_map',      t(this._hass,'show_map'),      v('show_map',true))}
+        ${renderToggle('show_stats',    t(this._hass,'show_stats'),    v('show_stats',true))}
+        ${renderToggle('show_power',    t(this._hass,'show_power'),    v('show_power',true))}
+        ${renderToggle('show_hr_zones', t(this._hass,'show_hr_zones'), v('show_hr_zones',true))}
+        ${renderToggle('show_pwr_zones',t(this._hass,'show_pwr_zones'),v('show_pwr_zones',true))}
       </div>`;
 
     const sel = this.shadowRoot.getElementById('entity');
@@ -432,7 +670,7 @@ class GarminActivityCardEditor extends HTMLElement {
   _fireChange() { this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config}})); }
 }
 
-// ── Card ──────────────────────────────────────────────────────────────────────
+
 
 class GarminActivityCard extends HTMLElement {
   constructor() {
@@ -444,7 +682,7 @@ class GarminActivityCard extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity) throw new Error('entity is required');
-    this._config = { title:'Laatste activiteit', map_height:'300px', color:'#2d5bff', weight:4,
+    this._config = { title:'', map_height:'300px', color:'#2d5bff', weight:4,
       show_map:true, show_stats:true, show_power:true, show_hr_zones:true, show_pwr_zones:true, ...config };
   }
 
@@ -480,11 +718,11 @@ class GarminActivityCard extends HTMLElement {
     const hass  = this._hass;
     const cfg   = this._config;
     const attrs = activityState?.attributes ?? {};
-    const activityName = activityState?.state || attrs.activityName || 'Activiteit';
+    const activityName = activityState?.state || attrs.activityName || t(hass,'activity');
     const activityType = attrs.activityType || '';
     const cycling      = isCycling(activityType);
     const color        = esc(cfg.color);
-    const typeLabel    = translateActivityType(activityType);
+    const typeLabel    = translateActivityType(activityType, hass);
 
     const statsHtml = cfg.show_stats !== false ? `
       <div class="stats">${[
@@ -503,20 +741,20 @@ class GarminActivityCard extends HTMLElement {
     const hasPower = attrs.avgPower!=null||attrs.maxPower!=null||attrs.normPower!=null;
     const powerHtml = cfg.show_power!==false && hasPower ? `
       <div class="stats power-stats">
-        <div class="stat"><ha-icon icon="mdi:lightning-bolt"></ha-icon><span class="value">${fmtWatt(attrs.avgPower)}</span><span class="label">Gem. vermogen</span></div>
-        <div class="stat"><ha-icon icon="mdi:lightning-bolt-circle"></ha-icon><span class="value">${fmtWatt(attrs.maxPower)}</span><span class="label">Max vermogen</span></div>
-        <div class="stat"><ha-icon icon="mdi:chart-bell-curve"></ha-icon><span class="value">${fmtWatt(attrs.normPower)}</span><span class="label">Norm. vermogen</span></div>
+        <div class="stat"><ha-icon icon="mdi:lightning-bolt"></ha-icon><span class="value">${fmtWatt(attrs.avgPower)}</span><span class="label">${t(hass,'avg_power')}</span></div>
+        <div class="stat"><ha-icon icon="mdi:lightning-bolt-circle"></ha-icon><span class="value">${fmtWatt(attrs.maxPower)}</span><span class="label">${t(hass,'max_power')}</span></div>
+        <div class="stat"><ha-icon icon="mdi:chart-bell-curve"></ha-icon><span class="value">${fmtWatt(attrs.normPower)}</span><span class="label">${t(hass,'norm_power')}</span></div>
       </div>` : '';
 
     const hrTimes = [1,2,3,4,5].map(i=>attrs[`hrTimeInZone_${i}`]??0);
     const hrZonesHtml = cfg.show_hr_zones!==false && hrTimes.some(t=>t>0) ? `
       <div class="section-title">${t(hass,'hr_zones')}</div>
-      <div class="zones-wrap">${zonesHtml(hrTimes,HR_ZONE_COLORS,HR_ZONE_LABELS)}</div>` : '';
+      <div class="zones-wrap">${zonesHtml(hrTimes,HR_ZONE_COLORS,hrZoneLabels(hass))}</div>` : '';
 
     const pwTimes = [1,2,3,4,5].map(i=>attrs[`powerTimeInZone_${i}`]??0);
     const pwZonesHtml = cfg.show_pwr_zones!==false && pwTimes.some(t=>t>0) ? `
       <div class="section-title">${t(hass,'power_zones')}</div>
-      <div class="zones-wrap">${zonesHtml(pwTimes,POWER_ZONE_COLORS,POWER_ZONE_LABELS)}</div>` : '';
+      <div class="zones-wrap">${zonesHtml(pwTimes,POWER_ZONE_COLORS,pwrZoneLabels(hass))}</div>` : '';
 
     const polylineData = routeState?.attributes?.polyline;
     const hasRoute = Array.isArray(polylineData)&&polylineData.length>0;
@@ -526,7 +764,7 @@ class GarminActivityCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="${activityIcon(activityType)}"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="${activityIcon(activityType)}"></ha-icon><span>${esc(cfg.title||t(hass,'title_activity'))}</span></div>
         <div class="activity-name">${esc(activityName)}${typeLabel?' · '+esc(typeLabel):''}</div>
         ${mapSection}${statsHtml}${powerHtml}${hrZonesHtml}${pwZonesHtml}
       </ha-card>
@@ -610,10 +848,10 @@ class GarminActivityCard extends HTMLElement {
 
   getCardSize() { return 8; }
   static getConfigElement() { return document.createElement('garmin-activity-card-editor'); }
-  static getStubConfig() { return {entity:'sensor.garmin_connect_last_activity',title:'Laatste activiteit'}; }
+  static getStubConfig() { return {entity:'sensor.garmin_connect_last_activity',title:''}; }
 }
 
-// ── Entity suggestion helper ─────────────────────────────────────────────────
+
 function garminEntitySuggestion(hass, entityId, cardType, titleKey, entitySuffix) {
   if (!entityId.startsWith('sensor.')) return null;
   if (!entityId.includes('garmin_connect')) return null;
@@ -703,9 +941,9 @@ class GarminSleepCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','Slaap'))}" /></div>
-        <div class="section-header">Secties</div>
-        ${toggle('show_score',  'Score & tijden')}
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_sleep'))}" value="${esc(v('title',''))}" /></div>
+        <div class="section-header">${t(this._hass,'sections')}</div>
+        ${toggle('show_score',  t(this._hass,'show_score'))}
         ${toggle('show_stages', t(this._hass,'show_stages'))}
         ${toggle('show_vitals', t(this._hass,'show_vitals'))}
       </div>`;
@@ -727,7 +965,7 @@ class GarminSleepCard extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity) throw new Error('entity is required');
-    this._config={title:'Slaap',show_score:true,show_stages:true,show_vitals:true,...config};
+    this._config={title:'',show_score:true,show_stages:true,show_vitals:true,...config};
   }
 
   set hass(hass) {
@@ -760,11 +998,11 @@ class GarminSleepCard extends HTMLElement {
 
     const scoreSection = cfg.show_score!==false ? `
       <div class="top">
-        ${score!=null?`<div class="score-ring" style="--score-color:${sleepScoreColor(score)}"><span class="score-val">${Math.round(score)}</span><span class="score-label">Slaapscore</span></div>`:''}
+        ${score!=null?`<div class="score-ring" style="--score-color:${sleepScoreColor(score)}"><span class="score-val">${Math.round(score)}</span><span class="score-label">${t(hass,'sleep_score')}</span></div>`:''}
         <div class="times">
-          <div class="time-item"><ha-icon icon="mdi:weather-night"></ha-icon><span class="time-val">${fmtTime(bedtime)}</span><span class="time-label">Slaaptijd</span></div>
-          <div class="time-item total"><ha-icon icon="mdi:sleep"></ha-icon><span class="time-val">${fmtMinutes(totalSleep)}</span><span class="time-label">Totaal</span></div>
-          <div class="time-item"><ha-icon icon="mdi:weather-sunny"></ha-icon><span class="time-val">${fmtTime(wakeTime)}</span><span class="time-label">Wektijd</span></div>
+          <div class="time-item"><ha-icon icon="mdi:weather-night"></ha-icon><span class="time-val">${fmtTime(bedtime)}</span><span class="time-label">${t(hass,'bedtime')}</span></div>
+          <div class="time-item total"><ha-icon icon="mdi:sleep"></ha-icon><span class="time-val">${fmtMinutes(totalSleep)}</span><span class="time-label">${t(hass,'total')}</span></div>
+          <div class="time-item"><ha-icon icon="mdi:weather-sunny"></ha-icon><span class="time-val">${fmtTime(wakeTime)}</span><span class="time-label">${t(hass,'wake_time')}</span></div>
         </div>
       </div>` : '';
 
@@ -787,7 +1025,7 @@ class GarminSleepCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="mdi:sleep"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="mdi:sleep"></ha-icon><span>${esc(cfg.title||t(hass,'title_sleep'))}</span></div>
         ${scoreSection}${stagesSection}${vitalsSection}
       </ha-card>
       <style>
@@ -824,7 +1062,7 @@ class GarminSleepCard extends HTMLElement {
 
   getCardSize() { return 5; }
   static getConfigElement() { return document.createElement('garmin-sleep-card-editor'); }
-  static getStubConfig() { return {entity:'sensor.garmin_connect_sleep_score',title:'Slaap'}; }
+  static getStubConfig() { return {entity:'sensor.garmin_connect_sleep_score',title:''}; }
 }
 
 if (!customElements.get('garmin-sleep-card-editor')) customElements.define('garmin-sleep-card-editor',GarminSleepCardEditor);
@@ -835,7 +1073,7 @@ if (!customElements.get('garmin-sleep-card')) {
     getEntitySuggestion:(hass,entityId)=>garminEntitySuggestion(hass,entityId,'garmin-sleep-card','sleep_score','sleep_score')});
   console.info('%c GARMIN-SLEEP-CARD %c v'+VERSION+' ','background:#3a5fc8;color:white;','');
 }
-const HRV_STATUS_NL = { balanced:'Gebalanceerd', low:'Laag', unbalanced:'Ongebalanceerd', poor:'Slecht', unknown:'Onbekend' };
+const HRV_STATUS_KEYS = { balanced:'hrv_balanced', low:'hrv_low', unbalanced:'hrv_unbalanced', poor:'hrv_poor', unknown:'hrv_unknown' };
 
 const HRV_ENTITY_SUFFIXES = {
   hrv_status:'hrv_status', hrv_weekly_avg:'hrv_weekly_average',
@@ -870,11 +1108,11 @@ class GarminHrvCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','HRV'))}" /></div>
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_hrv'))}" value="${esc(v('title',''))}" /></div>
         <div class="field"><label>${t(this._hass,'history_days_label')}</label><input id="history_days" type="number" value="${esc(v('history_days',30))}" min="7" max="90" /></div>
-        <div class="section-header">Secties</div>
-        ${toggle('show_status',  'Status & baseline')}
-        ${toggle('show_stats',   'Statistieken')}
+        <div class="section-header">${t(this._hass,'sections')}</div>
+        ${toggle('show_status',  t(this._hass,'show_status'))}
+        ${toggle('show_stats',   t(this._hass,'show_stats'))}
         ${toggle('show_history', t(this._hass,'show_history'))}
       </div>`;
 
@@ -896,7 +1134,7 @@ class GarminHrvCard extends HTMLElement {
 
   setConfig(config){
     if(!config.entity)throw new Error('entity is required');
-    this._config={title:'HRV',history_days:30,show_status:true,show_stats:true,show_history:true,...config};
+    this._config={title:'',history_days:30,show_status:true,show_stats:true,show_history:true,...config};
   }
 
   set hass(hass){
@@ -940,29 +1178,29 @@ class GarminHrvCard extends HTMLElement {
     const balancedLow =attrNum(hass,baselineEnt,'balancedLow');
     const balancedUpper=attrNum(hass,baselineEnt,'balancedUpper');
     const lowUpper    =stateNum(hass,baselineEnt);
-    const statusNl    =HRV_STATUS_NL[statusRaw?.toLowerCase()]??statusRaw??'—';
+    const statusNl    =t(hass, HRV_STATUS_KEYS[statusRaw?.toLowerCase()]??'hrv_unknown');
     const sColor      =statusColor(statusRaw);
 
     const statusSection = cfg.show_status!==false ? `
       <div class="top">
-        <div class="status-badge" style="--s-color:${sColor}"><span class="status-val">${esc(statusNl)}</span><span class="status-sub">HRV Status</span></div>
-        ${balancedLow!=null&&balancedUpper!=null?`<div class="baseline"><span class="baseline-label">Baseline</span><span class="baseline-range" style="color:${color}">${Math.round(balancedLow)}–${Math.round(balancedUpper)} ms</span>${lowUpper!=null?`<span class="baseline-low">min: ${Math.round(lowUpper)} ms</span>`:''}</div>`:''}
+        <div class="status-badge" style="--s-color:${sColor}"><span class="status-val">${esc(statusNl)}</span><span class="status-sub">${t(hass,'hrv_status')}</span></div>
+        ${balancedLow!=null&&balancedUpper!=null?`<div class="baseline"><span class="baseline-label">${t(hass,'baseline')}</span><span class="baseline-range" style="color:${color}">${Math.round(balancedLow)}–${Math.round(balancedUpper)} ms</span>${lowUpper!=null?`<span class="baseline-low">min: ${Math.round(lowUpper)} ms</span>`:''}</div>`:''}
       </div>` : '';
 
     const statsSection = cfg.show_stats!==false ? `
       <div class="stats">
-        <div class="stat"><ha-icon icon="mdi:sleep"></ha-icon><span class="value">${lastNight!=null?Math.round(lastNight)+' ms':'—'}</span><span class="label">Afgelopen nacht</span></div>
-        <div class="stat"><ha-icon icon="mdi:chart-line"></ha-icon><span class="value">${weeklyAvg!=null?Math.round(weeklyAvg)+' ms':'—'}</span><span class="label">Weekgemiddelde</span></div>
-        <div class="stat"><ha-icon icon="mdi:arrow-up-bold"></ha-icon><span class="value">${lastNight5!=null?Math.round(lastNight5)+' ms':'—'}</span><span class="label">5-min piek</span></div>
+        <div class="stat"><ha-icon icon="mdi:sleep"></ha-icon><span class="value">${lastNight!=null?Math.round(lastNight)+' ms':'—'}</span><span class="label">${t(hass,'last_night')}</span></div>
+        <div class="stat"><ha-icon icon="mdi:chart-line"></ha-icon><span class="value">${weeklyAvg!=null?Math.round(weeklyAvg)+' ms':'—'}</span><span class="label">${t(hass,'weekly_avg')}</span></div>
+        <div class="stat"><ha-icon icon="mdi:arrow-up-bold"></ha-icon><span class="value">${lastNight5!=null?Math.round(lastNight5)+' ms':'—'}</span><span class="label">${t(hass,'five_min_peak')}</span></div>
       </div>` : '';
 
     const historySection = cfg.show_history!==false ? `
-      <div class="section-title">Historiek (${cfg.history_days} dagen)</div>
+      <div class="section-title">${t(hass,'history')} (${cfg.history_days} ${t(hass,'days')})</div>
       <div class="chart-wrap">${buildLineChart(this._historyPoints,color,{refLines:[{type:"zone",y1:balancedLow??0,y2:balancedUpper??0,color:"#6bcb77"},{type:"zone",y1:lowUpper??0,y2:balancedLow??0,color:"#ffd166"},{type:"line",value:balancedUpper,color:"#6bcb77"},{type:"line",value:balancedLow,color:"#6bcb77"},{type:"line",value:lowUpper,color:"#ffd166"}]},`<div class="no-history">${t(hass,'no_history')}</div>`)}</div>` : '';
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="mdi:heart-pulse"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="mdi:heart-pulse"></ha-icon><span>${esc(cfg.title||t(hass,'title_hrv'))}</span></div>
         ${statusSection}${statsSection}${historySection}
       </ha-card>
       <style>
@@ -990,7 +1228,7 @@ class GarminHrvCard extends HTMLElement {
 
   getCardSize(){return 6;}
   static getConfigElement(){return document.createElement('garmin-hrv-card-editor');}
-  static getStubConfig(){return{entity:'sensor.garmin_connect_hrv_status',title:'HRV'};}
+  static getStubConfig(){return{entity:'sensor.garmin_connect_hrv_status',title:''};}
 }
 
 if(!customElements.get('garmin-hrv-card-editor'))customElements.define('garmin-hrv-card-editor',GarminHrvCardEditor);
@@ -1006,26 +1244,26 @@ const TRAINING_ENTITY_SUFFIXES = {
   morning_readiness:         'morning_training_readiness',
   recovery_time:             'recovery_time',
   training_status:           'training_status',
-  vo2max:                    'vo2_max',
-  vo2max_cycling:            'vo2_max_cycling',
+  vo2max:                    'vo2max',
+  vo2max_cycling:            'vo2max_cycling',
   endurance_score:           'endurance_score',
   hill_score:                'hill_score',
   hrv_status:                'hrv_status',
   lactate_hr:                'lactate_threshold_heart_rate',
 };
 
-const TRAINING_STATUS_NL = {
-  'peaking':        'Piekfase',
-  'productive':     'Productief',
-  'maintaining':    'Onderhoud',
-  'recovery':       'Herstel',
-  'unproductive':   'Onproductief',
-  'strained':       'Overbelast',
-  'detraining':     'Detraining',
-  'no status':      'Geen status',
-  'unknown':        'Onbekend',
-  'overreaching':   'Overbelast',
-  'base':           'Basisopbouw',
+const TRAINING_STATUS_KEYS = {
+  'peaking':        'ts_peaking',
+  'productive':     'ts_productive',
+  'maintaining':    'ts_maintaining',
+  'recovery':       'ts_recovery',
+  'unproductive':   'ts_unproductive',
+  'strained':       'ts_strained',
+  'detraining':     'ts_detraining',
+  'no status':      'ts_no_status',
+  'unknown':        'ts_unknown',
+  'overreaching':   'ts_strained',
+  'base':           'ts_base',
 };
 
 function trainingEntityPrefix(entityId) {
@@ -1043,14 +1281,14 @@ function te(prefix, key) { return `${prefix}_${TRAINING_ENTITY_SUFFIXES[key] ?? 
 
 
 
-const READINESS_LEVEL_NL = {
-  'excellent':    'Uitstekend',
-  'good':         'Goed',
-  'moderate':     'Moderate',
-  'low':          'Laag',
-  'poor':         'Slecht',
-  'recovery':     'Herstel',
-  'high':         'Hoog',
+const READINESS_LEVEL_KEYS = {
+  'excellent':    'rl_excellent',
+  'good':         'rl_good',
+  'moderate':     'rl_moderate',
+  'low':          'rl_low',
+  'poor':         'rl_poor',
+  'recovery':     'rl_recovery',
+  'high':         'rl_high',
 };
 
 function fmtRecovery(hours) {
@@ -1059,9 +1297,10 @@ function fmtRecovery(hours) {
   return d > 0 ? `${d}d ${h}u` : `${hours.toFixed(1)}u`;
 }
 
-function translateLevel(level) {
+function translateLevel(level, hass) {
   if (!level) return null;
-  return READINESS_LEVEL_NL[level.toLowerCase()] ?? level;
+  const key = READINESS_LEVEL_KEYS[level.toLowerCase()];
+  return key ? t(hass, key) : level;
 }
 
 function scoreRing(value, max, label, color) {
@@ -1095,12 +1334,12 @@ class GarminTrainingCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','Training'))}" /></div>
-        <div class="section-header">Secties</div>
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_training'))}" value="${esc(v('title',''))}" /></div>
+        <div class="section-header">${t(this._hass,'sections')}</div>
         ${toggle('show_readiness', t(this._hass,'show_readiness'))}
-        ${toggle('show_vo2max',    'VO2max')}
-        ${toggle('show_status',    'Trainingsstatus')}
-        ${toggle('show_scores',    'Scores (uithoudingsvermogen, heuvel)')}
+        ${toggle('show_vo2max',    t(this._hass,'show_vo2max'))}
+        ${toggle('show_status',    t(this._hass,'training_status'))}
+        ${toggle('show_scores',    t(this._hass,'show_scores'))}
       </div>`;
 
     const sel=this.shadowRoot.getElementById('entity');
@@ -1119,7 +1358,7 @@ class GarminTrainingCard extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity) throw new Error('entity is required');
-    this._config={title:'Training',show_readiness:true,show_vo2max:true,show_status:true,show_scores:true,...config};
+    this._config={title:'',show_readiness:true,show_vo2max:true,show_status:true,show_scores:true,...config};
   }
 
   set hass(hass) {
@@ -1141,7 +1380,7 @@ class GarminTrainingCard extends HTMLElement {
     // morningLevel reserved for future use
     const recoveryHours   = stateNum(hass, te(prefix,'recovery_time'));
     const statusRaw       = stateStr(hass, te(prefix,'training_status'));
-    const statusNl        = TRAINING_STATUS_NL[statusRaw?.toLowerCase()] ?? (statusRaw ? statusRaw.charAt(0).toUpperCase()+statusRaw.slice(1) : '—');
+    const statusNl        = t(hass, TRAINING_STATUS_KEYS[statusRaw?.toLowerCase()] ?? 'ts_unknown');
     const vo2max          = stateNum(hass, te(prefix,'vo2max'));
     const vo2maxCycling   = stateNum(hass, te(prefix,'vo2max_cycling'));
     const endurance       = stateNum(hass, te(prefix,'endurance_score'));
@@ -1155,8 +1394,8 @@ class GarminTrainingCard extends HTMLElement {
         ${scoreRing(morningReady, 100, t(hass,'morning'), scoreColor(morningReady, 100))}
         <div class="recovery-block">
           <span class="recovery-val">${fmtRecovery(recoveryHours)}</span>
-          <span class="recovery-label">Hersteltijd</span>
-          ${readinessLevel ? `<span class="level-badge">${esc(translateLevel(readinessLevel))}</span>` : ''}
+          <span class="recovery-label">${t(hass,'recovery_time')}</span>
+          ${readinessLevel ? `<span class="level-badge">${esc(translateLevel(readinessLevel, hass))}</span>` : ''}
         </div>
       </div>` : '';
 
@@ -1166,17 +1405,17 @@ class GarminTrainingCard extends HTMLElement {
         <div class="stat">
           <ha-icon icon="mdi:run"></ha-icon>
           <span class="value">${vo2max != null ? vo2max.toFixed(1) : '—'}</span>
-          <span class="label">Lopen</span>
+          <span class="label">${t(hass,'running')}</span>
         </div>
         <div class="stat">
           <ha-icon icon="mdi:bike"></ha-icon>
           <span class="value">${vo2maxCycling != null ? vo2maxCycling.toFixed(1) : '—'}</span>
-          <span class="label">Fietsen</span>
+          <span class="label">${t(hass,'cycling')}</span>
         </div>
         ${lactateHR != null ? `<div class="stat">
           <ha-icon icon="mdi:heart-pulse"></ha-icon>
           <span class="value">${Math.round(lactateHR)} bpm</span>
-          <span class="label">Lactaatdrempel</span>
+          <span class="label">${t(hass,'lactate_threshold')}</span>
         </div>` : ''}
       </div>` : '';
 
@@ -1195,18 +1434,18 @@ class GarminTrainingCard extends HTMLElement {
         ${endurance != null ? `<div class="stat">
           <ha-icon icon="mdi:run-fast"></ha-icon>
           <span class="value">${Math.round(endurance)}</span>
-          <span class="label">Uithoudingsvermogen</span>
+          <span class="label">${t(hass,'endurance')}</span>
         </div>` : ''}
         ${hill != null ? `<div class="stat">
           <ha-icon icon="mdi:slope-uphill"></ha-icon>
           <span class="value">${Math.round(hill)}</span>
-          <span class="label">Heuvel score</span>
+          <span class="label">${t(hass,'hill_score')}</span>
         </div>` : ''}
       </div>` : '';
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="mdi:trophy-outline"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="mdi:trophy-outline"></ha-icon><span>${esc(cfg.title||t(hass,'title_training'))}</span></div>
         ${readinessSection}${vo2maxSection}${statusSection}${scoresSection}
       </ha-card>
       <style>
@@ -1234,7 +1473,7 @@ class GarminTrainingCard extends HTMLElement {
 
   getCardSize() { return 6; }
   static getConfigElement() { return document.createElement('garmin-training-card-editor'); }
-  static getStubConfig() { return {entity:'sensor.garmin_connect_training_readiness',title:'Training'}; }
+  static getStubConfig() { return {entity:'sensor.garmin_connect_training_readiness',title:''}; }
 }
 
 if (!customElements.get('garmin-training-card-editor')) customElements.define('garmin-training-card-editor',GarminTrainingCardEditor);
@@ -1290,12 +1529,12 @@ class GarminBodyCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','Lichaam'))}" /></div>
-        <div class="field"><label>Historiek body battery (dagen)</label><input id="history_days" type="number" value="${esc(v('history_days',14))}" min="7" max="90" /></div>
-        <div class="section-header">Secties</div>
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_body'))}" value="${esc(v('title',''))}" /></div>
+        <div class="field"><label>${t(this._hass,'history_days_label')}</label><input id="history_days" type="number" value="${esc(v('history_days',14))}" min="7" max="90" /></div>
+        <div class="section-header">${t(this._hass,'sections')}</div>
         ${toggle('show_body_battery', t(this._hass,'show_body_battery'))}
-        ${toggle('show_composition',  'Lichaamssamenstelling')}
-        ${toggle('show_fitness_age',  'Fitnessleeftijd')}
+        ${toggle('show_composition',  t(this._hass,'show_composition'))}
+        ${toggle('show_fitness_age',  t(this._hass,'show_fitness_age'))}
       </div>`;
 
     const sel=this.shadowRoot.getElementById('entity');
@@ -1315,7 +1554,7 @@ class GarminBodyCard extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity) throw new Error('entity is required');
-    this._config={title:'Lichaam',history_days:14,show_body_battery:true,show_composition:true,show_fitness_age:true,...config};
+    this._config={title:'',history_days:14,show_body_battery:true,show_composition:true,show_fitness_age:true,...config};
   }
 
   set hass(hass) {
@@ -1376,10 +1615,10 @@ class GarminBodyCard extends HTMLElement {
           <span class="bb-val" style="color:${bbColor}">${bb != null ? Math.round(bb) : '—'}%</span>
         </div>
         <div class="bb-stats">
-          ${bbHigh   != null ? `<div class="bb-stat"><span class="bb-stat-val">${Math.round(bbHigh)}%</span><span class="bb-stat-label">Hoogste</span></div>` : ''}
-          ${bbLow    != null ? `<div class="bb-stat"><span class="bb-stat-val">${Math.round(bbLow)}%</span><span class="bb-stat-label">Laagste</span></div>` : ''}
-          ${bbCharged!= null ? `<div class="bb-stat"><span class="bb-stat-val" style="color:#6bcb77">+${Math.round(bbCharged)}%</span><span class="bb-stat-label">Opgeladen</span></div>` : ''}
-          ${bbDrained!= null ? `<div class="bb-stat"><span class="bb-stat-val" style="color:#f4845f">-${Math.round(bbDrained)}%</span><span class="bb-stat-label">Verbruikt</span></div>` : ''}
+          ${bbHigh   != null ? `<div class="bb-stat"><span class="bb-stat-val">${Math.round(bbHigh)}%</span><span class="bb-stat-label">${t(hass,'body_battery_highest')}</span></div>` : ''}
+          ${bbLow    != null ? `<div class="bb-stat"><span class="bb-stat-val">${Math.round(bbLow)}%</span><span class="bb-stat-label">${t(hass,'body_battery_lowest')}</span></div>` : ''}
+          ${bbCharged!= null ? `<div class="bb-stat"><span class="bb-stat-val" style="color:#6bcb77">+${Math.round(bbCharged)}%</span><span class="bb-stat-label">${t(hass,'charged')}</span></div>` : ''}
+          ${bbDrained!= null ? `<div class="bb-stat"><span class="bb-stat-val" style="color:#f4845f">-${Math.round(bbDrained)}%</span><span class="bb-stat-label">${t(hass,'drained')}</span></div>` : ''}
         </div>
       </div>
       <div class="chart-wrap">${buildLineChart(this._historyPoints,bbColor,{minY:0,maxY:100,H:80},`<div class="no-history">${t(hass,'no_history')}</div>`)}</div>` : '';
@@ -1404,16 +1643,16 @@ class GarminBodyCard extends HTMLElement {
       <div class="age-row">
         <div class="age-item">
           <span class="age-val" style="color:${fitAge <= (chronAge??99) ? '#6bcb77' : '#f4845f'}">${fitAge.toFixed(1)}</span>
-          <span class="age-label">Fitnessleeftijd</span>
+          <span class="age-label">${t(hass,'fitness_age')}</span>
         </div>
-        ${achAge   != null ? `<div class="age-item"><span class="age-val" style="color:#6bcb77">${achAge.toFixed(1)}</span><span class="age-label">Haalbaar</span></div>` : ''}
-        ${chronAge != null ? `<div class="age-item"><span class="age-val">${Math.round(chronAge)}</span><span class="age-label">Kalenderleeftijd</span></div>` : ''}
-        ${metaAge  != null ? `<div class="age-item"><span class="age-val">${Math.round(metaAge)}</span><span class="age-label">Metabolische leeftijd</span></div>` : ''}
+        ${achAge   != null ? `<div class="age-item"><span class="age-val" style="color:#6bcb77">${achAge.toFixed(1)}</span><span class="age-label">${t(hass,'achievable')}</span></div>` : ''}
+        ${chronAge != null ? `<div class="age-item"><span class="age-val">${Math.round(chronAge)}</span><span class="age-label">${t(hass,'calendar_age')}</span></div>` : ''}
+        ${metaAge  != null ? `<div class="age-item"><span class="age-val">${Math.round(metaAge)}</span><span class="age-label">${t(hass,'metabolic_age')}</span></div>` : ''}
       </div>` : '';
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="mdi:human"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="mdi:human"></ha-icon><span>${esc(cfg.title||t(hass,'title_body'))}</span></div>
         ${bbSection}${compSection}${ageSection}
       </ha-card>
       <style>
@@ -1444,7 +1683,7 @@ class GarminBodyCard extends HTMLElement {
 
   getCardSize() { return 6; }
   static getConfigElement() { return document.createElement('garmin-body-card-editor'); }
-  static getStubConfig() { return {entity:'sensor.garmin_connect_body_battery',title:'Lichaam'}; }
+  static getStubConfig() { return {entity:'sensor.garmin_connect_body_battery',title:''}; }
 }
 
 if (!customElements.get('garmin-body-card-editor')) customElements.define('garmin-body-card-editor',GarminBodyCardEditor);
@@ -1496,11 +1735,11 @@ class GarminActivitySummaryCardEditor extends HTMLElement {
     this.shadowRoot.innerHTML = editorStyles() + `
       <div class="editor">
         <div><label>${t(this._hass,'entity_label')}</label><ha-selector id="entity"></ha-selector></div>
-        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" value="${esc(v('title','Dagelijkse activiteit'))}" /></div>
-        <div class="section-header">Secties</div>
-        ${toggle('show_steps',     'Stappen')}
+        <div class="field"><label>${t(this._hass,'title_label')}</label><input id="title" type="text" placeholder="${esc(t(this._hass,'title_summary'))}" value="${esc(v('title',''))}" /></div>
+        <div class="section-header">${t(this._hass,'sections')}</div>
+        ${toggle('show_steps',     t(this._hass,'show_steps'))}
         ${toggle('show_intensity', t(this._hass,'show_intensity'))}
-        ${toggle('show_calories',  'Calorieën & activiteit')}
+        ${toggle('show_calories',  t(this._hass,'show_calories'))}
       </div>`;
 
     const sel=this.shadowRoot.getElementById('entity');
@@ -1519,7 +1758,7 @@ class GarminActivitySummaryCard extends HTMLElement {
 
   setConfig(config) {
     if (!config.entity) throw new Error('entity is required');
-    this._config={title:'Dagelijkse activiteit',show_steps:true,show_intensity:true,show_calories:true,...config};
+    this._config={title:'',show_steps:true,show_intensity:true,show_calories:true,...config};
   }
 
   set hass(hass) {
@@ -1556,12 +1795,12 @@ class GarminActivitySummaryCard extends HTMLElement {
         <div class="steps-main">
           <ha-icon icon="mdi:walk" style="color:${stepColor};--mdc-icon-size:28px"></ha-icon>
           <div class="steps-nums">
-            <span class="steps-val" style="color:${stepColor}">${steps != null ? steps.toLocaleString('nl-BE') : '—'}</span>
-            ${stepGoal != null ? `<span class="steps-goal">/ ${stepGoal.toLocaleString('nl-BE')}</span>` : ''}
+            <span class="steps-val" style="color:${stepColor}">${steps != null ? steps.toLocaleString() : '—'}</span>
+            ${stepGoal != null ? `<span class="steps-goal">/ ${stepGoal.toLocaleString()}</span>` : ''}
           </div>
         </div>
         ${distance != null ? `<div class="steps-dist"><ha-icon icon="mdi:map-marker-distance"></ha-icon><span>${fmtDistance(distance)}</span></div>` : ''}
-        ${yesterdaySteps != null ? `<div class="steps-dist"><ha-icon icon="mdi:calendar-today"></ha-icon><span>${yesterdaySteps.toLocaleString('nl-BE')} gisteren</span></div>` : ''}
+        ${yesterdaySteps != null ? `<div class="steps-dist"><ha-icon icon="mdi:calendar-today"></ha-icon><span>${yesterdaySteps.toLocaleString()} ${t(hass,'yesterday')}</span></div>` : ''}
       </div>
       ${progressBar(hass,steps, stepGoal, stepColor)}` : '';
 
@@ -1572,19 +1811,19 @@ class GarminActivitySummaryCard extends HTMLElement {
         <div class="intensity-item">
           <ha-icon icon="mdi:lightning-bolt" style="color:${intensityColor}"></ha-icon>
           <span class="intensity-val" style="color:${intensityColor}">${fmtNum(intensity)}${intensityGoal != null ? ' <span class="intensity-goal">/ '+Math.round(intensityGoal)+'</span>' : ''}</span>
-          <span class="intensity-label">Totaal</span>
+          <span class="intensity-label">${t(hass,'total')}</span>
         </div>
-        ${moderate != null ? `<div class="intensity-item"><ha-icon icon="mdi:walk"></ha-icon><span class="intensity-val">${fmtNum(moderate)}</span><span class="intensity-label">Matig</span></div>` : ''}
-        ${vigorous != null ? `<div class="intensity-item"><ha-icon icon="mdi:run-fast"></ha-icon><span class="intensity-val">${fmtNum(vigorous)}</span><span class="intensity-label">Intensief</span></div>` : ''}
+        ${moderate != null ? `<div class="intensity-item"><ha-icon icon="mdi:walk"></ha-icon><span class="intensity-val">${fmtNum(moderate)}</span><span class="intensity-label">${t(hass,'moderate')}</span></div>` : ''}
+        ${vigorous != null ? `<div class="intensity-item"><ha-icon icon="mdi:run-fast"></ha-icon><span class="intensity-val">${fmtNum(vigorous)}</span><span class="intensity-label">${t(hass,'vigorous')}</span></div>` : ''}
       </div>
       ${progressBar(hass,intensity, intensityGoal, intensityColor)}` : '';
 
     const calItems = [
-      activeCal  != null ? {icon:'mdi:fire',          label:'Actief',  value:Math.round(activeCal)+' kcal'} : null,
-      bmrCal     != null ? {icon:'mdi:heart-pulse',   label:'BMR',     value:Math.round(bmrCal)+' kcal'} : null,
+      activeCal  != null ? {icon:'mdi:fire',          label:t(hass,'active_calories'), value:Math.round(activeCal)+' kcal'} : null,
+      bmrCal     != null ? {icon:'mdi:heart-pulse',   label:t(hass,'bmr'),             value:Math.round(bmrCal)+' kcal'} : null,
       totalCal   != null ? {icon:'mdi:sigma',         label:t(hass,'total_calories'),  value:Math.round(totalCal)+' kcal'} : null,
-      activeTime != null ? {icon:'mdi:timer-outline', label:'Actief',  value:fmtMinutes(activeTime)} : null,
-      sedentaryTime!=null? {icon:'mdi:seat',          label:t(hass,'sedentary_time'), value:fmtMinutes(sedentaryTime)} : null,
+      activeTime != null ? {icon:'mdi:timer-outline', label:t(hass,'active_time'),     value:fmtMinutes(activeTime)} : null,
+      sedentaryTime!=null? {icon:'mdi:seat',          label:t(hass,'sedentary_time'),  value:fmtMinutes(sedentaryTime)} : null,
     ].filter(Boolean);
 
     const calSection = cfg.show_calories !== false && calItems.length ? `
@@ -1595,7 +1834,7 @@ class GarminActivitySummaryCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <ha-card>
-        <div class="card-header"><ha-icon icon="mdi:shoe-sneaker"></ha-icon><span>${esc(cfg.title)}</span></div>
+        <div class="card-header"><ha-icon icon="mdi:shoe-sneaker"></ha-icon><span>${esc(cfg.title||t(hass,'title_summary'))}</span></div>
         ${stepsSection}${intensitySection}${calSection}
       </ha-card>
       <style>
@@ -1630,7 +1869,7 @@ class GarminActivitySummaryCard extends HTMLElement {
 
   getCardSize() { return 5; }
   static getConfigElement() { return document.createElement('garmin-activity-summary-card-editor'); }
-  static getStubConfig() { return {entity:'sensor.garmin_connect_steps',title:'Dagelijkse activiteit'}; }
+  static getStubConfig() { return {entity:'sensor.garmin_connect_steps',title:''}; }
 }
 
 if (!customElements.get('garmin-activity-summary-card-editor')) customElements.define('garmin-activity-summary-card-editor',GarminActivitySummaryCardEditor);
@@ -1737,7 +1976,7 @@ class GarminSensorsCard extends HTMLElement {
         const batColor=BATTERY_STATUS_COLOR[s.batteryStatus]||BATTERY_STATUS_COLOR.UNKNOWN;
         const batIcon=BATTERY_STATUS_ICON[s.batteryStatus]||'mdi:battery-unknown';
         const batLabel=s.batteryLevel!=null?`${s.batteryLevel}%`:s.batteryStatus||'—';
-        const lastConn=s.lastConnected?new Date(s.lastConnected).toLocaleString('nl-BE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+        const lastConn=s.lastConnected?new Date(s.lastConnected).toLocaleString(undefined,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
         const typeLabel=(s.sensorType||'').replace(/_/g,' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
         return `
           <div class="sensor-row">
@@ -1785,7 +2024,7 @@ class GarminSensorsCard extends HTMLElement {
 
   getCardSize(){return 5;}
   static getConfigElement(){return document.createElement('garmin-sensors-card-editor');}
-  static getStubConfig(){return{entity:'sensor.garmin_connect_connected_sensors',title:'Sensoren'};}
+  static getStubConfig(){return{entity:'sensor.garmin_connect_connected_sensors',title:''};}
 }
 
 if(!customElements.get('garmin-sensors-card-editor'))customElements.define('garmin-sensors-card-editor',GarminSensorsCardEditor);

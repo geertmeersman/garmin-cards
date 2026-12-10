@@ -198,4 +198,6 @@ All cards support the following languages via the Home Assistant locale setting:
 - 🇳🇱 Dutch (nl)
 - 🇫🇷 French (fr)
 - 🇩🇪 German (de)
+- 🇪🇸 Spanish (es)
+- 🇵🇹 Portuguese (pt)
 - 🇬🇧 English (en) — default
