@@ -41,7 +41,7 @@ Displays the last recorded activity with a route map, statistics, power data and
 ```yaml
 type: custom:garmin-activity-card
 entity: sensor.garmin_connect_last_activity
-title: Laatste activiteit
+title: Last activity
 map_height: 350px
 color: '#2d5bff'
 show_map: true
@@ -54,7 +54,7 @@ show_pwr_zones: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `Laatste activiteit` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `map_height` | `300px` | Height of the route map |
 | `color` | `#2d5bff` | Accent color for the route and icons |
 | `show_map` | `true` | Show route map |
@@ -70,7 +70,7 @@ Displays sleep score, sleep stages, and vitals (HRV, SpO2, respiration, body bat
 ```yaml
 type: custom:garmin-sleep-card
 entity: sensor.garmin_connect_sleep_score
-title: Slaap
+title: Sleep
 show_score: true
 show_stages: true
 show_vitals: true
@@ -79,7 +79,7 @@ show_vitals: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `Slaap` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `show_score` | `true` | Show sleep score, bedtime and wake time |
 | `show_stages` | `true` | Show sleep stages (deep, light, REM, awake) |
 | `show_vitals` | `true` | Show HRV, resting HR, SpO2, respiration, body battery |
@@ -101,7 +101,7 @@ show_history: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `HRV` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `history_days` | `30` | Number of days to show in the history chart |
 | `show_status` | `true` | Show HRV status and baseline |
 | `show_stats` | `true` | Show last night, weekly average and 5-min peak |
@@ -124,7 +124,7 @@ show_scores: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `Training` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `show_readiness` | `true` | Show training readiness, morning readiness and recovery time |
 | `show_vo2max` | `true` | Show VO2max (running & cycling) and lactate threshold |
 | `show_status` | `true` | Show training status |
@@ -137,7 +137,7 @@ Displays body battery history, body composition and fitness age.
 ```yaml
 type: custom:garmin-body-card
 entity: sensor.garmin_connect_body_battery
-title: Lichaam
+title: Body
 history_days: 14
 show_body_battery: true
 show_composition: true
@@ -147,7 +147,7 @@ show_fitness_age: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `Lichaam` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `history_days` | `14` | Number of days to show in the body battery history chart |
 | `show_body_battery` | `true` | Show body battery with history chart |
 | `show_composition` | `true` | Show body composition (weight, BMI, fat, water, muscle, bone) |
@@ -160,7 +160,7 @@ Displays daily steps, intensity minutes and calories.
 ```yaml
 type: custom:garmin-activity-summary-card
 entity: sensor.garmin_connect_steps
-title: Dagelijkse activiteit
+title: Daily activity
 show_steps: true
 show_intensity: true
 show_calories: true
@@ -169,7 +169,7 @@ show_calories: true
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | Any `sensor.garmin_connect_*` sensor |
-| `title` | `Dagelijkse activiteit` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `show_steps` | `true` | Show steps with goal progress bar and distance |
 | `show_intensity` | `true` | Show intensity minutes (total, moderate, vigorous) with progress bar |
 | `show_calories` | `true` | Show active calories, BMR, total calories, active time and sedentary time |
@@ -181,14 +181,14 @@ Displays all connected Garmin sensors (heart rate monitor, bike sensors, etc.) w
 ```yaml
 type: custom:garmin-sensors-card
 entity: sensor.garmin_connect_connected_sensors
-title: Sensoren
+title: Sensors
 only_low: false
 ```
 
 | Option | Default | Description |
 |---|---|---|
 | `entity` | required | `sensor.garmin_connect_connected_sensors` |
-| `title` | `Sensors` | Card title |
+| `title` | *(locale-aware)* | Card title |
 | `only_low` | `false` | Show only sensors with low or critical battery |
 
 ## Supported languages
