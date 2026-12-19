@@ -1,6 +1,6 @@
 
 // Garmin Cards — combined bundle
-const VERSION = "0.0.8";
+const VERSION = "0.0.9";
 // Kaarten: activity, sleep, hrv, training, body, activity-summary
 
 
