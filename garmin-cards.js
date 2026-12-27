@@ -29,7 +29,7 @@ function fmtDuration(s) {
   const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=Math.floor(s%60);
   return h>0?`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${m}:${String(sec).padStart(2,'0')}`;
 }
-function fmtMinutes(min) { if(min==null)return'—'; const h=Math.floor(min/60),m=Math.round(min%60); return h>0?`${h}u ${String(m).padStart(2,'0')}m`:`${m}m`; }
+function fmtMinutes(min, hass) { if(min==null)return'—'; min=Math.round(min); const h=Math.floor(min/60),m= min%60; const hu=t(hass,'unit_hour_short'), mu=t(hass,'unit_minute_short'); return h>0?`${h}${hu} ${String(m).padStart(2, '0')}${mu}`:`${m}${mu}`; }
 function fmtPace(mps) { if(!mps||mps<=0)return'—'; const s=1000/mps; return`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')} /km`; }
 function fmtSpeed(mps) { return mps!=null?(mps*3.6).toFixed(1)+' km/h':'—'; }
 function fmtWatt(w)    { return w!=null?Math.round(w)+' W':'—'; }
@@ -182,6 +182,7 @@ const TRANSLATIONS = {
     ts_no_status: 'Geen status', ts_unknown: 'Onbekend', ts_base: 'Basisopbouw',
     rl_excellent: 'Uitstekend', rl_good: 'Goed', rl_moderate: 'Matig', rl_low: 'Laag',
     rl_poor: 'Slecht', rl_recovery: 'Herstel', rl_high: 'Hoog',
+    unit_hour_short: 'u', unit_minute_short: 'm',
   },
   fr: {
     no_data: 'Aucune donnée disponible', no_route: 'Aucune donnée de route',
@@ -254,6 +255,7 @@ const TRANSLATIONS = {
     ts_no_status: 'Aucun statut', ts_unknown: 'Inconnu', ts_base: 'Construction de base',
     rl_excellent: 'Excellent', rl_good: 'Bon', rl_moderate: 'Modéré', rl_low: 'Faible',
     rl_poor: 'Mauvais', rl_recovery: 'Récupération', rl_high: 'Élevé',
+    unit_hour_short: 'h', unit_minute_short: 'min',
   },
   de: {
     no_data: 'Keine Daten verfügbar', no_route: 'Keine Routendaten',
@@ -326,6 +328,7 @@ const TRANSLATIONS = {
     ts_no_status: 'Kein Status', ts_unknown: 'Unbekannt', ts_base: 'Grundlagenaufbau',
     rl_excellent: 'Ausgezeichnet', rl_good: 'Gut', rl_moderate: 'Mäßig', rl_low: 'Niedrig',
     rl_poor: 'Schlecht', rl_recovery: 'Erholung', rl_high: 'Hoch',
+    unit_hour_short: 'Std', unit_minute_short: 'Min',
   },
   es: {
     no_data: 'No hay datos disponibles', no_route: 'No hay datos de ruta',
@@ -398,6 +401,7 @@ const TRANSLATIONS = {
     ts_no_status: 'Sin estado', ts_unknown: 'Desconocido', ts_base: 'Construcción de base',
     rl_excellent: 'Excelente', rl_good: 'Bueno', rl_moderate: 'Moderado', rl_low: 'Bajo',
     rl_poor: 'Malo', rl_recovery: 'Recuperación', rl_high: 'Alto',
+    unit_hour_short: 'h', unit_minute_short: 'min',
   },
   pt: {
     no_data: 'Sem dados disponíveis', no_route: 'Sem dados de rota',
@@ -470,6 +474,7 @@ const TRANSLATIONS = {
     ts_no_status: 'Sem estado', ts_unknown: 'Desconhecido', ts_base: 'Construção de base',
     rl_excellent: 'Excelente', rl_good: 'Bom', rl_moderate: 'Moderado', rl_low: 'Baixo',
     rl_poor: 'Mau', rl_recovery: 'Recuperação', rl_high: 'Alto',
+    unit_hour_short: 'h', unit_minute_short: 'min',
   },
 };
 
@@ -544,6 +549,7 @@ const EN_TRANSLATIONS = {
   ts_no_status: 'No status', ts_unknown: 'Unknown', ts_base: 'Base',
   rl_excellent: 'Excellent', rl_good: 'Good', rl_moderate: 'Moderate', rl_low: 'Low',
   rl_poor: 'Poor', rl_recovery: 'Recovery', rl_high: 'High',
+  unit_hour_short: 'h', unit_minute_short: 'm',
 };
 
 function t(hass, key) {
@@ -922,8 +928,8 @@ function stagesHtml(hass, deep, light, rem, awake) {
   const stages=[{label:t(hass,'deep_sleep'),val:deep,color:SLEEP_COLORS.deep},{label:t(hass,'light_sleep'),val:light,color:SLEEP_COLORS.light},{label:t(hass,'rem_sleep'),val:rem,color:SLEEP_COLORS.rem},{label:t(hass,'awake'),val:awake,color:SLEEP_COLORS.awake}].filter(s=>s.val>0);
   const total=stages.reduce((a,s)=>a+s.val,0);
   if (!total) return '';
-  const bars=stages.map(s=>`<div class="stage-bar" style="flex:${s.val};background:${s.color}" title="${s.label}: ${fmtMinutes(s.val)}"></div>`).join('');
-  const legend=stages.map(s=>`<div class="stage-legend-item"><span class="stage-dot" style="background:${s.color}"></span><span class="stage-label">${s.label}</span><span class="stage-val">${fmtMinutes(s.val)} <span class="stage-pct">${(s.val/total*100).toFixed(0)}%</span></span></div>`).join('');
+  const bars=stages.map(s=>`<div class="stage-bar" style="flex:${s.val};background:${s.color}" title="${s.label}: ${fmtMinutes(s.val, hass)}"></div>`).join('');
+  const legend=stages.map(s=>`<div class="stage-legend-item"><span class="stage-dot" style="background:${s.color}"></span><span class="stage-label">${s.label}</span><span class="stage-val">${fmtMinutes(s.val, hass)} <span class="stage-pct">${(s.val/total*100).toFixed(0)}%</span></span></div>`).join('');
   return `<div class="stage-bars">${bars}</div><div class="stage-legend">${legend}</div>`;
 }
 
@@ -1001,7 +1007,7 @@ class GarminSleepCard extends HTMLElement {
         ${score!=null?`<div class="score-ring" style="--score-color:${sleepScoreColor(score)}"><span class="score-val">${Math.round(score)}</span><span class="score-label">${t(hass,'sleep_score')}</span></div>`:''}
         <div class="times">
           <div class="time-item"><ha-icon icon="mdi:weather-night"></ha-icon><span class="time-val">${fmtTime(bedtime)}</span><span class="time-label">${t(hass,'bedtime')}</span></div>
-          <div class="time-item total"><ha-icon icon="mdi:sleep"></ha-icon><span class="time-val">${fmtMinutes(totalSleep)}</span><span class="time-label">${t(hass,'total')}</span></div>
+          <div class="time-item total"><ha-icon icon="mdi:sleep"></ha-icon><span class="time-val">${fmtMinutes(totalSleep, hass)}</span><span class="time-label">${t(hass,'total')}</span></div>
           <div class="time-item"><ha-icon icon="mdi:weather-sunny"></ha-icon><span class="time-val">${fmtTime(wakeTime)}</span><span class="time-label">${t(hass,'wake_time')}</span></div>
         </div>
       </div>` : '';
@@ -1822,8 +1828,8 @@ class GarminActivitySummaryCard extends HTMLElement {
       activeCal  != null ? {icon:'mdi:fire',          label:t(hass,'active_calories'), value:Math.round(activeCal)+' kcal'} : null,
       bmrCal     != null ? {icon:'mdi:heart-pulse',   label:t(hass,'bmr'),             value:Math.round(bmrCal)+' kcal'} : null,
       totalCal   != null ? {icon:'mdi:sigma',         label:t(hass,'total_calories'),  value:Math.round(totalCal)+' kcal'} : null,
-      activeTime != null ? {icon:'mdi:timer-outline', label:t(hass,'active_time'),     value:fmtMinutes(activeTime)} : null,
-      sedentaryTime!=null? {icon:'mdi:seat',          label:t(hass,'sedentary_time'),  value:fmtMinutes(sedentaryTime)} : null,
+      activeTime != null ? {icon:'mdi:timer-outline', label:t(hass,'active_time'),     value:fmtMinutes(activeTime, hass)} : null,
+      sedentaryTime!=null? {icon:'mdi:seat',          label:t(hass,'sedentary_time'),  value:fmtMinutes(sedentaryTime, hass)} : null,
     ].filter(Boolean);
 
     const calSection = cfg.show_calories !== false && calItems.length ? `
